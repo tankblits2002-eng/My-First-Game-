@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Один из восьми миллиардов</title>
+<style>
+  :root{ --bg:#0d1117; --panel:#161b22; --text:#e6edf3; --dim:#8b949e; --accent:#f0b429; }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:Georgia,'Times New Roman',serif;
+       min-height:100vh;display:flex;justify-content:center;padding:24px}
+  .wrap{max-width:640px;width:100%}
+  h1{font-size:clamp(22px,5vw,32px);margin-bottom:8px}
+  .dim{color:var(--dim);font-size:14px;line-height:1.6}
+  .counters{display:flex;gap:24px;margin:20px 0;font-size:14px}
+  .counters b{color:var(--accent);font-size:20px;display:block}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:10px}
+  .btn{background:var(--accent);color:#111;font-size:18px;padding:14px 34px;font-weight:bold;margin-top:24px}
+  .btn:hover{filter:brightness(1.1)}
+  .btn.small{background:#21262d;color:var(--text);font-size:14px;padding:8px 14px;margin:0}
+  .btn.small.on{outline:2px solid var(--accent)}
+  .panel{background:var(--panel);border:1px solid #30363d;border-radius:14px;padding:20px;margin-top:20px}
+  .age{font-size:64px;font-weight:bold;line-height:1}
+  .country{color:var(--accent);font-size:20px;margin:6px 0}
+  .bar{height:8px;background:#21262d;border-radius:4px;overflow:hidden;margin:14px 0}
+  .bar>div{height:100%;background:var(--accent);width:0%;transition:width .4s}
+  #log{max-height:220px;overflow-y:auto;font-size:15px;line-height:1.7;margin-top:8px}
+  #log div{padding:6px 0;border-bottom:1px dashed #30363d}
+  #log .y{color:var(--dim);font-size:12px;margin-right:8px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;
+         align-items:center;justify-content:center;padding:20px;z-index:10}
+  .modal .panel{max-width:440px;width:100%}
+  textarea{width:100%;background:#0d1117;color:var(--text);border:1px solid #30363d;
+           border-radius:8px;padding:10px;font-family:inherit;margin-top:12px;min-height:70px}
+  .hidden{display:none!important}
+  .card{text-align:center}
+  .card .age{font-size:80px}
+  .share{background:#0d1117;border:1px solid #30363d;border-radius:10px;padding:14px;
+         font-size:14px;margin-top:16px;text-align:left;white-space:pre-wrap}
+  .row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+/* ============ ДАННЫЕ (упрощённые реальные статистики) ============ */
+const COUNTRIES=[
+  {n:"Индия",w:17.6,le:70,im:28},
+  {n:"Китай",w:6.7,le:78,im:5},
+  {n:"Нигерия",w:5.7,le:55,im:72},
+  {n:"Пакистан",w:5.2,le:66,im:52},
+  {n:"Индонезия",w:3.4,le:72,im:20},
+  {n:"ДР Конго",w:3.3,le:60,im:68},
+  {n:"Эфиопия",w:3.1,le:67,im:35},
+  {n:"США",w:2.8,le:79,im:5},
+  {n:"Бангладеш",w:2.6,le:73,im:24},
+  {n:"Филиппины",w:1.8,le:72,im:25},
+  {n:"Бразилия",w:1.8,le:75,im:12},
+  {n:"Мексика",w:1.6,le:75,im:12},
+  {n:"Россия",w:1.4,le:73,im:4},
+  {n:"Япония",w:0.9,le:84,im:2},
+  {n:"Германия",w:0.8,le:81,im:3},
+  {n:"Египет",w:2.0,le:72,im:18},
+  {n:"другая страна мира",w:38.5,le:71,im:25},
+];
+const M_NAMES=["Артём","Иван","Мухаммад","Вэй","Чиди","Сантош","Диего","Юка","Амир","Кофи"];
+const F_NAMES=["Мария","Аиша","Ли","Прия","Фатима","Ана","Сакура","Зейнеп","Чиома","София"];
+const JOBS=["учитель","фермер","врач","программист","строитель","продавец","водитель","медсестра","инженер","парикмахер","бухгалтер","охранник","повар","швея","электрик"];
+const EV={
+  child:["пошёл в школу","научился читать","подружился с соседскими детьми","болел оспой... нет, просто ветрянкой","получил первую пятёрку","потерял молочный зуб"],
+  teen:["впервые влюбился","поссорился с родителями из-за будущего","сдал выпускные экзамены","подрабатывал после школы","мечтал уехать из города","увлёкся музыкой"],
+  young:["поступил в университет","устроился на первую работу","влюбился по-настоящему","съехал от родителей","сменил несколько работ","собирал деньги на мечту"],
+  adult:["повысили на работе","женился/вышла замуж","родился ребёнок","купил машину","переехал в другой город","развёлся","открыл своё дело","потерял работу и нашёл новую","поднял ипотеку","съездил в отпуск за границу"],
+  old:["родился внук","вышел на пенсию","занялся садом","стал бабушкой/дедушкой на полную ставку","написал книгу воспоминаний (пока только в голове)","ходил в бассейн по утрам"],
+};
+const PAUSES={5:"Этому человеку 5 лет. Как думаешь, чем его детство похоже на твоё?",
+  15:"15 лет. Что бы ты посоветовал себе в этом возрасте?",
+  30:"30 лет. Половина пути? А может — только начало?",
+  50:"50 лет. Что важнее было бы для него сейчас: здоровье, семья или деньги?",
+  70:"70 лет. Если бы он мог всё переиграть, что бы изменил?"};
+const CAUSES=[["болезнь сердца",.35],["онкология",.2],["инфекция",.12],["несчастный случай",.1],["инсульт",.1],["старость",.13]];
+
+/* ============ УТИЛИТЫ ============ */
+const rnd=Math.random;
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const gauss=()=> (rnd()+rnd()+rnd()+rnd()-2)/2; // ~N(0, .28)
+function weightedPick(){let r=rnd()*100,s=0;for(const c of COUNTRIES){s+=c.w;if(r<s)return c;}return COUNTRIES[0];}
+function cause(age){const pool=age<40?CAUSES.slice(1,5):CAUSES;let r=rnd(),s=0;
+  for(const[c,w]of pool){s+=w;if(r<s)return c;}return pool[0][0];}
+
+/* ============ СОСТОЯНИЕ ============ */
+let S=null, timer=null, speed=1, auto=false, notes={};
+let born=0, died=0; const t0=Date.now();
+setInterval(()=>{born=Math.floor((Date.now()-t0)/1000*4.3);died=Math.floor((Date.now()-t0)/1000*1.9);
+  const b=document.getElementById("cb"),d=document.getElementById("cd");
+  if(b)b.textContent=born; if(d)d.textContent=died;},500);
+
+/* ============ ЭКРАНЫ ============ */
+const app=document.getElementById("app");
+function showIntro(){
+  stop(); S=null;
+  app.innerHTML=`<h1>Один из восьми миллиардов</h1>
+  <p class="dim">Сейчас, в эту самую секунду, в мире рождается около четырёх младенцев.
+  Ты станешь одним из них — и не выберешь ни страну, ни семью. Как и в реальности.</p>
+  <div class="counters"><div><b id="cb">0</b>родилось, пока ты читаешь</div>
+  <div><b id="cd">0</b>умерло за это время</div></div>
+  <p class="dim">Жизнь проживается год за годом: события, выбор, работа, любовь, старость.
+  В конце — карточка всей жизни. Займёт пару минут.</p>
+  <button class="btn" onclick="bornLife()">Родиться</button>`;
+}
+function bornLife(){
+  const c=weightedPick(), male=rnd()<.512;
+  let deathAge=Math.round(c.le+gauss()*26); deathAge=Math.max(1,Math.min(109,deathAge));
+  if(rnd()*1000<c.im) deathAge=Math.floor(rnd()*5); // младенческая смертность
+  S={c, male, age:0, deathAge, job:null, married:false, kids:0, events:[], alive:true};
+  render(); start();
+}
+function render(){
+  const s=S;
+  app.innerHTML=`<div class="panel">
+    <div class="age" id="age">${s.age}</div>
+    <div class="country">${pickName()} · ${s.c.n}</div>
+    <div class="dim">${s.male?"мужчина":"женщина"} · ожидание жизни: ~${s.c.le} лет</div>
+    <div class="bar"><div id="bar" style="width:${Math.min(100,s.age/s.deathAge*100)}%"></div></div>
+    <div id="log">${s.events.slice(-8).map(e=>`<div><span class="y">${e.a} г.</span>${e.t}</div>`).join("")}</div>
+    <div class="controls">
+      <button class="small" onclick="setSpeed(0)">⏸</button>
+      <button class="small on" id="s1" onclick="setSpeed(1)">1×</button>
+      <button class="small" id="s2" onclick="setSpeed(2)">2×</button>
+      <button class="small" id="s4" onclick="setSpeed(4)">4×</button>
+      <button class="small" id="auto" onclick="toggleAuto()">Авто: выкл</button>
+      <button class="small" onclick="showIntro()">Сначала</button>
+    </div></div>`;
+}
+function pickName(){const s=S;return s.name||(s.name=pick(s.male?M_NAMES:F_NAMES));}
+function log(t){S.events.push({a:S.age,t});const l=document.getElementById("log");
+  if(l){l.insertAdjacentHTML("beforeend",`<div><span class="y">${S.age} г.</span>${t}</div>`);l.scrollTop=l.scrollHeight;}}
+
+/* ============ СИМУЛЯЦИЯ ============ */
+function setSpeed(x){speed=x;stop();if(x>0)start();document.querySelectorAll("#s1,#s2,#s4").forEach((b,i)=>b.classList.toggle("on",[1,2,4][i]===x));}
+function toggleAuto(){auto=!auto;document.getElementById("auto").textContent="Авто: "+(auto?"вкл":"выкл");document.getElementById("auto").classList.toggle("on",auto);}
+function start(){timer=setInterval(tick, speed===1?1500: speed===2?700:300);}
+function stop(){if(timer){clearInterval(timer);timer=null;}}
+
+function tick(){
+  const s=S;
+  if(PAUSES[s.age]!==undefined && !notes[s.age] && !s.pausedHere){ pauseReflect(s.age); return; }
+  s.age++;
+  document.getElementById("age").textContent=s.age;
+  document.getElementById("bar").style.width=Math.min(100,s.age/s.deathAge*100)+"%";
+  yearEvent();
+  if(s.age>=s.deathAge) return die();
+}
+function yearEvent(){
+  const s=S,a=s.age;
+  if(rnd()<.55)return; // тихий год
+  if(a<7) return log(pick(EV.child));
+  if(a<18) return log(pick(EV.teen));
+  if(a<25){ if(!s.job&&a>=18){s.job=pick(JOBS);return log("стал(а) "+s.job+"ом/ей — "+s.job);}
+            return log(pick(EV.young)); }
+  if(a<60){ const r=rnd();
+    if(r<.12&&!s.married){s.married=true;return log("сыграл(а) свадьбу");}
+    if(r<.2&&s.married&&s.kids<3){s.kids++;return log("родился ещё один ребёнок (всего: "+s.kids+")");}
+    if(r<.3&&!s.job){s.job=pick(JOBS);return log("устроился(лась) "+s.job+"ом/ей");}
+    return log(pick(EV.adult)); }
+  log(pick(EV.old));
+}
+function pauseReflect(age){
+  stop(); S.pausedHere=true;
+  const m=document.createElement("div"); m.className="modal"; m.id="modal";
+  m.innerHTML=`<div class="panel"><b style="font-size:20px">Пауза · ${age} лет</b>
+    <p class="dim" style="margin-top:10px">${PAUSES[age]}</p>
+    <textarea placeholder="Оставь строку этому человеку (необязательно)…"></textarea>
+    <div class="row"><button class="btn small" id="cont">Продолжить жизнь</button></div></div>`;
+  document.body.appendChild(m);
+  document.getElementById("cont").onclick=()=>{
+    notes[age]=m.querySelector("textarea").value.trim(); m.remove(); S.pausedHere=false;
+    if(speed>0)start(); tick();
+  };
+}
+function die(){
+  stop(); S.alive=false;
+  const s=S, c=cause(s.age);
+  const m=document.createElement("div"); m.className="modal";
+  const txt=`🌍 Один из восьми миллиардов\n${pickName()}, ${s.c.n}\nПрожил(а): ${s.age} лет\n${s.job?"Был(а) "+s.job+"ом/ей":"Работал(а) разное"}\nДетей: ${s.kids} · В браке: ${s.married?"да":"нет"}\nПричина смерти: ${c}\n\nА кем родился бы ты?`;
+  m.innerHTML=`<div class="panel card">
+    <div class="dim">Жизнь завершилась</div>
+    <div class="age">${s.age}</div>
+    <div class="country">${pickName()} · ${s.c.n}</div>
+    <div class="dim">${s.male?"Он":"Она"} ${s.job?"работал(а) "+s.job+"ом/ей":"прошёл(ла) через много разного"} · ${s.kids>0?s.kids+" детей":"без детей"} · ${s.married?"был(а) в браке":"не был(а) в браке"}</div>
+    <div class="dim" style="margin-top:6px">Причина смерти: ${c}</div>
+    ${Object.values(notes).filter(Boolean).map(n=>`<div class="dim" style="margin-top:6px;font-style:italic">«${n}»</div>`).join("")}
+    <div class="share">${txt}</div>
+    <div class="row">
+      <button class="btn small" id="copy">Скопировать карточку</button>
+      <button class="btn small" onclick="this.closest('.modal').remove();showIntro()">Новая жизнь</button>
+    </div></div>`;
+  document.body.appendChild(m);
+  document.getElementById("copy").onclick=()=>{navigator.clipboard.writeText(txt).then(()=>{document.getElementById("copy").textContent="Скопировано ✓";});};
+}
+showIntro();
+</script>
+</body>
+</html>
